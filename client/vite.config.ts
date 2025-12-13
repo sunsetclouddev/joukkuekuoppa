@@ -16,6 +16,7 @@ logger.error = (msg, options) => {
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  base: '/',
   customLogger: logger,
   plugins: [
     vue(),

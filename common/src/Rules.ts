@@ -117,7 +117,7 @@ function IsNStraight(cards: Card[], n: number): boolean
   return ((uniques.length === (values.length / n)) && ((maxValue - minValue) === (uniques.length - 1)));
 }
 
-function IdentifyGroup(cards: Card[]): number
+export function IdentifyGroup(cards: Card[]): number
 {
   return (IsSameValue(cards) ? 1 : IsNStraight(cards, 1) ? 2 : IsNStraight(cards, 2) ? 3 : IsNStraight(cards, 3) ? 4 : -1);
 }
@@ -145,7 +145,7 @@ function AreWildCardSelectionsValid(cards: Card[]): boolean
   return true;
 }
 
-function ResolveWildCards(cards: Card[]): Card[]
+export function ResolveWildCards(cards: Card[]): Card[]
 {
   if (HasOnlyWildCards(cards))
     return cards;
@@ -154,6 +154,16 @@ function ResolveWildCards(cards: Card[]): Card[]
     return [];
 
   return cards.map((card: Card) => { return IsWildCard(card) ? (card.GetWildCardSelection() ?? new Card()) : card; });
+}
+
+function HasAnyDuplicate(cards: Card[]): boolean
+{
+  for (let i = 0; i < cards.length; i++)
+    for (let j = (i + 1); j < cards.length; j++)
+      if (Card.AreSame(cards[i], cards[j]))
+        return true;
+
+  return false;
 }
 
 export function IsValidPlay(playCards: Card[], existingCards: Card[]): boolean
@@ -166,6 +176,9 @@ export function IsValidPlay(playCards: Card[], existingCards: Card[]): boolean
   //   - Straight flush always beats straight.
   // - The given cards must (as a group) have a higher comparison value than the existing cards (as a group).
   //   - Exception: If the given cards are a pure group and existing cards are an impure group, it is enough for the comparison value to be the same.
+
+  if (HasAnyDuplicate(playCards))
+    return false;
 
   const playedPureOverImpure = (IsPure(playCards) && !IsPure(existingCards));
 
@@ -193,9 +206,9 @@ export function IsValidPlay(playCards: Card[], existingCards: Card[]): boolean
   return playedPureOverImpure ? (comparison >= 0) : (comparison > 0);
 }
 
-export function IsValidToPass(playedCards: Card[][]): boolean
+export function IsValidToPass(playedCardsAmount: number): boolean
 {
-  return (playedCards.length > 0);
+  return (playedCardsAmount > 0);
 }
 
 export function IsValidHandover(card: Card, hand: Card[], isPhase1: boolean): boolean

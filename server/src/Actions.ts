@@ -1,6 +1,6 @@
 import type { Placement } from '../../common';
-import { C, Utilities, Card, PlayerStatus, PlayerGameState, RoundPhase, MatchPhase,
-  GetPlayerIDForPosition, GameState, GameSettings, Rules } from '../../common';
+import { C, Utilities, Card, PlayerStatus, PlayerGameState, PlayedCardGroup, RoundPhase,
+  MatchPhase, GetPlayerIDForPosition, GameState, GameSettings, Rules } from '../../common';
 
 import { PickDealer, ShuffleNumberArray } from './Random';
 
@@ -84,14 +84,11 @@ export function GetGameState(gameState: GameState, gameSettings: GameSettings, p
 
   for (let i = 0; i < C.players; i++)
   {
-    const index = (playerID + i) % C.players;
-
-    // create a result where the contents of playerID will be in the first element, the contents of playerID+1 in the second, etc.
-    const pgs = Utilities.CopyPlayerGameState(gameState.players[index]);
+    const pgs = Utilities.CopyPlayerGameState(gameState.players[i]);
 
     // when cards are visible to everyone, the whole information can be sent as-is
     // otherwise the hands of other players need to be sent as face down without card content identifying information
-    if (!gameSettings.PlayingWithOpenCards() && (index !== playerID))
+    if (!gameSettings.PlayingWithOpenCards() && (i !== playerID))
     {
       pgs.hand = pgs.hand.map((card: Card) => { return Card.CreateFaceDown(card.identifier); });
     }
@@ -111,12 +108,8 @@ function MoveTurn(gameState: GameState): void
   gameState.turn = (gameState.turn + 1) % C.players;
 
   // then move turn as long as the target player is done, or until the original player is reached
-  while ((gameState.players[gameState.turn].status === PlayerStatus.Done) ||
-    (gameState.players[gameState.turn].status === PlayerStatus.PlayedAndDone))
+  while (gameState.players[gameState.turn].status === PlayerStatus.Done)
   {
-    if (gameState.players[gameState.turn].status === PlayerStatus.PlayedAndDone)
-      gameState.players[gameState.turn].status = PlayerStatus.Done;
-
     if (gameState.turn === original)
       break;
 
@@ -126,17 +119,17 @@ function MoveTurn(gameState: GameState): void
 
 function ProcessEndOfTrick(gameState: GameState): void
 {
-  // Determines whether the end of trick has been reached, which happens when all other active players than the currently targeted one have passed.
+  // Determines whether the end of trick has been reached, which happens when all other
+  // active players than the one who played the last group of cards have passed.
 
-  // @note: Currently special case handling is applied when a player plays their last cards, as they would become non-active, but in the case that all
-  // other players pass after, the turn should move to the player next to the one that played their last cards. To avoid reaching the end of trick
-  // too early, a special status of PlayedAndDone is used, which will be turned into Done by MoveTurn when the turn moves to the correct player.
-  // @todo: This is too implicit and brittle behavior, find a way to refactor the logic to be more explicit.
+  const playerWhoPlayedLastGroup = (gameState.playedCards.length > 0) ? gameState.playedCards[gameState.playedCards.length - 1].player : C.unspecified;
+  if (playerWhoPlayedLastGroup === C.unspecified)
+    return;
 
   let endOfTrickReached = true;
   for (let i = 0; i < C.players; i++)
   {
-    if (gameState.turn === i)
+    if (i === playerWhoPlayedLastGroup)
       continue;
 
     if ((gameState.players[i].status !== PlayerStatus.Passed) && (gameState.players[i].status !== PlayerStatus.Done))
@@ -145,6 +138,7 @@ function ProcessEndOfTrick(gameState: GameState): void
 
   if (endOfTrickReached)
   {
+    gameState.discardPile.push(...gameState.playedCards);
     gameState.playedCards.length = 0;
     gameState.players.forEach((player) => { player.status = (player.status === PlayerStatus.Done) ? PlayerStatus.Done : PlayerStatus.Empty; });
   }
@@ -155,6 +149,8 @@ function ProcessEndOfRound(gameState: GameState): void
   // round ends when all players are Done
   if (gameState.players.find((player) => { return (player.status !== PlayerStatus.Done); }) !== undefined)
     return;
+
+  gameState.discardPile.length = 0;
 
   gameState.dealer = gameState.roundPlacement[2];
 
@@ -208,18 +204,28 @@ export function PlayCards(gameState: GameState, playerID: number, cards: Card[])
   if (cards.find((card) => { return (player.hand.find((handCard) => { return Card.AreSame(card, handCard); }) === undefined); }) !== undefined)
     return false;
 
-  if (!Rules.IsValidPlay(cards, gameState.playedCards.length > 0 ? gameState.playedCards[gameState.playedCards.length - 1] : []))
+  if (!Rules.IsValidPlay(cards, gameState.playedCards.length > 0 ? gameState.playedCards[gameState.playedCards.length - 1].cards : []))
     return false;
 
   // remove from player hand
   cards.forEach((card) => { player.hand = player.hand.filter((c : Card) => { return (!Card.AreSame(c, card)); }); });
 
   // add to played cards
-  gameState.playedCards.push(cards);
+  gameState.playedCards.push(new PlayedCardGroup(playerID, cards));
 
-  player.status = (player.hand.length === 0) ? PlayerStatus.PlayedAndDone : PlayerStatus.Played;
-  if (player.status === PlayerStatus.PlayedAndDone)
+  player.status = (player.hand.length === 0) ? PlayerStatus.Done : PlayerStatus.Played;
+  if (player.status === PlayerStatus.Done)
     gameState.roundPlacement.push(playerID);
+
+  // clear played/passed status from other players
+  for (let i = 0; i < C.players; i++)
+  {
+    if (i === playerID)
+      continue;
+
+    if (gameState.players[i].status !== PlayerStatus.Done)
+      gameState.players[i].status = PlayerStatus.Empty;
+  }
 
   EndOfActionProcessing(gameState);
 
@@ -231,7 +237,7 @@ export function PassTurn(gameState: GameState, playerID: number): boolean
   if (gameState.turn !== playerID)
     return false;
 
-  if (!Rules.IsValidToPass(gameState.playedCards))
+  if (!Rules.IsValidToPass(gameState.playedCards.length))
     return false;
 
   gameState.players[playerID].status = PlayerStatus.Passed;

@@ -17,6 +17,9 @@ import { ServerCalls } from './utils/ServerCalls';
 const route = useRoute();
 const playerID = Number(route.params.id);
 
+const playerIndices = Array.from({ length: 6 }, (_, i) => { return (playerID + i) % 6; });
+const otherHandIndices = playerIndices.slice(1);
+
 const gameStateRef = ref(new GameState());
 const aboutToPlayRef = ref([]);
 
@@ -149,11 +152,11 @@ const allNonWildCards = Misc.CreateAllNonWildCards();
     <div class='otherportion'>
 
       <div class='allotherhands'>
-        <div v-if='gameStateRef.players.length >= 6' v-for='index in 5'>
-          <div class='otherhandsstatus' :class='"h" + index'> {{ Misc.ShowStatusAsString(refs.gameState, gameStateRef.players[index].id, index) }} </div>
-          <ul class='cards otherhands' :class='"h" + index, { turnhighlight: Misc.IsTurn(refs.gameState, gameStateRef.players[index].id) }'>
-            <li v-for='(card, i) in gameStateRef.players[index].hand' class='cards otherhands flipElement'
-              :flipID='String(card.identifier)' :style='Misc.GetCardRotation(i, gameStateRef.players[index].hand.length)'>
+        <div v-if='gameStateRef.players.length >= 6' v-for='(value, index) in otherHandIndices'>
+          <div class='otherhandsstatus' :class='"h" + index'> {{ Misc.ShowStatusAsString(refs.gameState, value) }} </div>
+          <ul class='cards otherhands' :class='"h" + index, { turnhighlight: Misc.IsTurn(refs.gameState, value) }'>
+            <li v-for='(card, i) in gameStateRef.players[value].hand' class='cards otherhands flipElement'
+              :flipID='String(card.identifier)' :style='Misc.GetCardRotation(i, gameStateRef.players[value].hand.length)'>
               <div class='card otherhands'> <div class='face' :style='Misc.GetCardStyle(card)' /> </div>
             </li>
           </ul>
@@ -161,10 +164,10 @@ const allNonWildCards = Misc.CreateAllNonWildCards();
       </div>
 
       <div class='cards playedcards'>
-        <ul class='cards playedcards' v-for='(cards, i) in gameStateRef.playedCards'>
-          <li v-for='card in cards' class='cards playedcards flipElement' :flipID='String(card.identifier)'>
+        <ul class='cards playedcards' v-for='(playedCardGroup, i) in gameStateRef.playedCards'>
+          <li v-for='card in playedCardGroup.cards' class='cards playedcards flipElement' :flipID='String(card.identifier)'>
             <div class='card playedcards'> <div class='face' :style='Misc.GetCardStyle(card)' /> </div>
-            <div class='card selectedwildcard' v-if='Misc.UseWildCardSelection(card, cards, refs.aboutToPlay)'>
+            <div class='card selectedwildcard' v-if='Misc.UseWildCardSelection(card, playedCardGroup.cards, refs.aboutToPlay)'>
               <div class='face' :style='Misc.GetWildCardStyle(card, allNonWildCards)' />
             </div>
           </li>
@@ -269,7 +272,7 @@ const allNonWildCards = Misc.CreateAllNonWildCards();
           </draggable>
         </div>
         <div class='playerbuttons'>
-          <div v-if='gameStateRef.players.length >= 6' class='playerstatus'> {{ Misc.ShowStatusAsString(refs.gameState, playerID, 0) }} </div>
+          <div v-if='gameStateRef.players.length >= 6' class='playerstatus'> {{ Misc.ShowStatusAsString(refs.gameState, playerID) }} </div>
           <div v-if='Misc.IsDealerActionNeeded(refs.gameState, playerID)'>
             <div class='playerbutton'><button class='effects v1' @click='serverCalls.DealCards()'>deal</button></div>
           </div>
@@ -277,7 +280,7 @@ const allNonWildCards = Misc.CreateAllNonWildCards();
             <div class='playerbutton'>
               <button class='effects v1'
                 @click='serverCalls.HandoverSelectedCard()'
-                :disabled='!Misc.IsGiveEnabled(refs.gameState, refs.aboutToPlay)'>give</button>
+                :disabled='!Misc.IsGiveEnabled(refs.gameState, refs.aboutToPlay, playerID)'>give</button>
             </div>
           </div>
           <div v-else>
@@ -296,7 +299,7 @@ const allNonWildCards = Misc.CreateAllNonWildCards();
       </div>
 
       <div class='playersecondline'>
-        <draggable v-if='gameStateRef.players.length >= 6' v-model='gameStateRef.players[0].hand' item-key='identifier' tag='ul' group='playerhand'
+        <draggable v-if='gameStateRef.players.length >= 6' v-model='gameStateRef.players[playerID].hand' item-key='identifier' tag='ul' group='playerhand'
                 :animation='200' class='cards playerhand' ghost-class='hidden-ghost' fallback-class='chosen' :force-fallback='true'
                 @start='DragStart($event)' @end='DragEnd($event)'>
           <template #item='{ element: card }'>
@@ -412,18 +415,18 @@ ul.otherhands
   background-color: transparent; width: auto; height: 7.5%; aspect-ratio: 3/1;
 }
 
-ul.otherhands.h1 { transform-origin: center; transform: translate(-50%, 0) rotate(90deg) translate(0, 36cqh); }
-ul.otherhands.h2 { transform-origin: center; transform: translate(-50%, 0) rotate(135deg) translate(0, 36cqh); }
-ul.otherhands.h3 { transform-origin: center; transform: translate(-50%, 0) rotate(180deg) translate(0, 36cqh); }
-ul.otherhands.h4 { transform-origin: center; transform: translate(-50%, 0) rotate(225deg) translate(0, 36cqh); }
-ul.otherhands.h5 { transform-origin: center; transform: translate(-50%, 0) rotate(270deg) translate(0, 36cqh); }
+ul.otherhands.h0 { transform-origin: center; transform: translate(-50%, 0) rotate(90deg) translate(0, 36cqh); }
+ul.otherhands.h1 { transform-origin: center; transform: translate(-50%, 0) rotate(135deg) translate(0, 36cqh); }
+ul.otherhands.h2 { transform-origin: center; transform: translate(-50%, 0) rotate(180deg) translate(0, 36cqh); }
+ul.otherhands.h3 { transform-origin: center; transform: translate(-50%, 0) rotate(225deg) translate(0, 36cqh); }
+ul.otherhands.h4 { transform-origin: center; transform: translate(-50%, 0) rotate(270deg) translate(0, 36cqh); }
 
 .otherhandsstatus { position: fixed; top: 44%; left: 50%; }
-.otherhandsstatus.h1 { text-align: center; transform-origin: center; transform: translate(-50%, 0) rotate(-90deg) translate(0, -28cqh); }
-.otherhandsstatus.h2 { text-align: center; transform-origin: center; transform: translate(-50%, 0) rotate(-45deg) translate(0, -28cqh); }
-.otherhandsstatus.h3 { text-align: center; transform-origin: center; transform: translate(-50%, 0) rotate(0deg) translate(0, -28cqh); }
-.otherhandsstatus.h4 { text-align: center; transform-origin: center; transform: translate(-50%, 0) rotate(45deg) translate(0, -28cqh); }
-.otherhandsstatus.h5 { text-align: center; transform-origin: center; transform: translate(-50%, 0) rotate(90deg) translate(0, -28cqh); }
+.otherhandsstatus.h0 { text-align: center; transform-origin: center; transform: translate(-50%, 0) rotate(-90deg) translate(0, -28cqh); }
+.otherhandsstatus.h1 { text-align: center; transform-origin: center; transform: translate(-50%, 0) rotate(-45deg) translate(0, -28cqh); }
+.otherhandsstatus.h2 { text-align: center; transform-origin: center; transform: translate(-50%, 0) rotate(0deg) translate(0, -28cqh); }
+.otherhandsstatus.h3 { text-align: center; transform-origin: center; transform: translate(-50%, 0) rotate(45deg) translate(0, -28cqh); }
+.otherhandsstatus.h4 { text-align: center; transform-origin: center; transform: translate(-50%, 0) rotate(90deg) translate(0, -28cqh); }
 
 ul.abouttoplay { width: auto; height: 100%; max-width: 90%; aspect-ratio: 8/1; }
 ul.playerhand { width: auto; height: 100%; max-width: 90%; aspect-ratio: 8/1; }

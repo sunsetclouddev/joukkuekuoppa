@@ -1,6 +1,6 @@
 import { Card } from './Card';
 import { PlayerGameState } from './Player';
-import { GameState } from './GameState';
+import { PlayedCardGroup, GameState } from './GameState';
 import { GameSettings } from './GameSettings';
 
 // utility methods to (shallow) copy or restore the full object (including methods) for an object that may only contain member data
@@ -21,6 +21,11 @@ export function CopyCards(cards: Card[]): Card[]
 export function CopyPlayerGameState(pgs: PlayerGameState): PlayerGameState
 {
   return Object.assign(new PlayerGameState(), pgs);
+}
+
+export function CopyPlayedCardGroup(pcg: PlayedCardGroup): PlayedCardGroup
+{
+  return Object.assign(new PlayedCardGroup(), pcg);
 }
 
 export function CopyGameState(gameState: GameState): GameState

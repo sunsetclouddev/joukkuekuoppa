@@ -2,6 +2,23 @@ import * as C from './Constants';
 import { Card } from './Card';
 import { PlayerGameState } from './Player';
 
+export class PlayedCardGroup
+{
+  private _player: number;
+  private _cards: Card[];
+
+  public get player(): number { return this._player; }
+  public get cards(): Card[] { return this._cards; }
+
+  public set cards(c: Card[]) { this._cards = c; }
+
+  constructor(player?: number, cards?: Card[])
+  {
+    this._player = player ?? C.unspecified;
+    this._cards = cards ?? [];
+  }
+}
+
 export enum RoundPhase
 {
   Initial,
@@ -40,7 +57,8 @@ export class GameState
   private _handoverCard2: Card;
   private _dealer: number;
   private _turn: number;
-  private _playedCards: Card[][];
+  private _playedCards: PlayedCardGroup[];
+  private _discardPile: PlayedCardGroup[];
   private _roundPhase: RoundPhase;
   private _roundPlacement: number[];
   private _placements: Placement[];
@@ -56,7 +74,8 @@ export class GameState
   public get handoverCard2(): Card { return this._handoverCard2; };
   public get dealer(): number { return this._dealer; };
   public get turn(): number { return this._turn; };
-  public get playedCards(): Card[][] { return this._playedCards; };
+  public get playedCards(): PlayedCardGroup[] { return this._playedCards; };
+  public get discardPile(): PlayedCardGroup[] { return this._discardPile; };
   public get roundPhase(): RoundPhase { return this._roundPhase; };
   public get roundPlacement(): number[] { return this._roundPlacement; };
   public get placements(): Placement[] { return this._placements; };
@@ -81,6 +100,7 @@ export class GameState
     this._dealer = C.unspecified;
     this._turn = C.unspecified;
     this._playedCards = [];
+    this._discardPile = [];
     this._roundPhase = RoundPhase.Initial;
     this._roundPlacement = [];
     this._placements = [];
@@ -96,6 +116,7 @@ export class GameState
     this._dealer = C.unspecified;
     this._turn = C.unspecified;
     this._playedCards = [];
+    this._discardPile = [];
     this._roundPhase = RoundPhase.Initial;
     this._roundPlacement = [];
     this._placements = [];

@@ -52,7 +52,8 @@ test('GetGameState', () =>
   gameSettings.openCards = true;
 
   let result = Actions.GetGameState(gameState, gameSettings, 4);
-  expect(result.players[0].id).toBe(4);
+  for (let i = 0; i < 6; i++)
+    expect(result.players[i].id).toBe(i);
 
   for (let i = 0; i < 6; i++)
     expect(result.players[i].hand[0].IsFaceUp()).toBe(true);
@@ -60,7 +61,8 @@ test('GetGameState', () =>
   gameSettings.openCards = false;
 
   result = Actions.GetGameState(gameState, gameSettings, 3);
-  expect(result.players[0].id).toBe(3);
+  for (let i = 0; i < 6; i++)
+    expect(result.players[i].id).toBe(i);
 
   for (let i = 0; i < 6; i++)
     expect(result.players[i].hand[0].IsFaceUp()).toBe(result.players[i].id === 3);
@@ -134,7 +136,7 @@ test('PlayCards', () =>
 
   expect(result).toBe(true);
   expect(gameState.turn).toBe(5);
-  expect(gameState.players[4].status).toBe(PlayerStatus.PlayedAndDone);
+  expect(gameState.players[4].status).toBe(PlayerStatus.Done);
   expect(gameState.players[4].hand.length).toBe(0);
 });
 
@@ -168,29 +170,62 @@ test('PassTurn', () =>
   expect(result).toBe(true);
   expect(gameState.players[3].status).toBe(PlayerStatus.Passed);
 
+  // after one player plays, everyone else passes
+
   gameState = new GameState();
   Actions.InitializeGameState(gameState);
 
   gameState.turn = 0;
-  gameState.players[0].hand = [StringToCard('c5')];
+  gameState.players[0].hand = [StringToCard('c5'), StringToCard('c6')];
+
   Actions.PlayCards(gameState, 0, [StringToCard('c5')]);
 
-  result = Actions.PassTurn(gameState, 1);
-  expect(result).toBe(true);
+  for (let i = 1; i <= 5; i++)
+  {
+    result = Actions.PassTurn(gameState, i);
+    expect(result).toBe(true);
+  }
 
-  result = Actions.PassTurn(gameState, 2);
-  expect(result).toBe(true);
+  expect(gameState.turn).toBe(0);
+  expect(gameState.playedCards.length).toBe(0);
 
-  result = Actions.PassTurn(gameState, 3);
-  expect(result).toBe(true);
+  // after one player plays and finishes, everyone else passes
 
-  result = Actions.PassTurn(gameState, 4);
-  expect(result).toBe(true);
+  Actions.PlayCards(gameState, 0, [StringToCard('c6')]);
 
-  result = Actions.PassTurn(gameState, 5);
-  expect(result).toBe(true);
+  for (let i = 1; i <= 5; i++)
+  {
+    result = Actions.PassTurn(gameState, i);
+    expect(result).toBe(true);
+  }
 
   expect(gameState.turn).toBe(1);
+  expect(gameState.playedCards.length).toBe(0);
+
+  // previous pass (player 1) must not end trick when new cards have been played (player 2)
+
+  gameState = new GameState();
+  Actions.InitializeGameState(gameState);
+
+  gameState.turn = 0;
+  gameState.players[0].hand = [StringToCard('h4'), StringToCard('h5')];
+  gameState.players[2].hand = [StringToCard('h7'), StringToCard('h8')];
+
+  Actions.PlayCards(gameState, 0, [StringToCard('h4')]);
+  Actions.PassTurn(gameState, 1);
+  Actions.PlayCards(gameState, 2, [StringToCard('h7')]);
+  Actions.PassTurn(gameState, 3);
+  Actions.PassTurn(gameState, 4);
+  Actions.PassTurn(gameState, 5);
+  Actions.PassTurn(gameState, 0);
+
+  expect(gameState.turn).toBe(1);
+  expect(gameState.playedCards.length).toBe(2);
+
+  Actions.PassTurn(gameState, 1);
+
+  expect(gameState.turn).toBe(2);
+  expect(gameState.playedCards.length).toBe(0);
 });
 
 test('GiveHandoverCard', () =>

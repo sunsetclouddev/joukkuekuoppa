@@ -49,8 +49,10 @@ test('IsValidPlay basic groups', () =>
   IsValidPlayScenario(['s1'], [], true);
   IsValidPlayScenario(['h8', 'c8'], [], true);
   IsValidPlayScenario(['h9', 'c8'], [], false);
+  IsValidPlayScenario(['h9', 'h9'], [], false);
   IsValidPlayScenario(['s5', 'c5', 'h5'], [], true);
   IsValidPlayScenario(['s5', 'c4', 'h5'], [], false);
+  IsValidPlayScenario(['s5', 'c5', 's5'], [], false);
   IsValidPlayScenario(['s7', 's8'], [], false);
   IsValidPlayScenario(['s1', 's2', 's3'], [], false);
   IsValidPlayScenario(['s1', 's12', 's13'], [], true);
@@ -124,8 +126,8 @@ test('IsValidPlay wild card continuations', () =>
 
 test('IsValidToPass', () =>
 {
-  expect(Rules.IsValidToPass([])).toBe(false);
-  expect(Rules.IsValidToPass([[StringToCard('d7')]])).toBe(true);
+  expect(Rules.IsValidToPass(0)).toBe(false);
+  expect(Rules.IsValidToPass(1)).toBe(true);
 });
 
 test('IsValidHandover', () =>

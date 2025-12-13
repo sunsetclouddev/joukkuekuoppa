@@ -4,9 +4,9 @@
 
 export * as C from './src/Constants';
 export * as Utilities from './src/Utilities';
-export { Card, StringToCard } from './src/Card';
+export { Card, CardToString, StringToCard } from './src/Card';
 export { PlayerStatus, PlayerGameState } from './src/Player';
 export type { Placement } from './src/GameState';
-export { RoundPhase, MatchPhase, GetPlayerIDForPosition, GameState } from './src/GameState';
+export { PlayedCardGroup, RoundPhase, MatchPhase, GetPlayerIDForPosition, GameState } from './src/GameState';
 export { GameSettings } from './src/GameSettings';
 export * as Rules from './src/Rules';

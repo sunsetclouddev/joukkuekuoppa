@@ -1,16 +1,16 @@
 import type { Ref } from 'vue';
 import { toRaw, nextTick } from 'vue';
 
-import { Utilities, Card, PlayerStatus, RoundPhase, GameState, Rules } from '../../../../common/index.js';
+import { Utilities, Card, PlayerStatus, PlayedCardGroup, RoundPhase, GameState, Rules } from '../../../../common/index.js';
 
 import { CollectFlipData, ApplyFlipTechnique } from './FlipTechnique.js';
 
 // Updates gameStateRef and aboutToPlayRef based on newGameState.
-export function UpdateGameState(gameStateRef: Ref<GameState>, aboutToPlayRef: Ref<Card[]>, newGameState: GameState): void
+export function UpdateGameState(gameStateRef: Ref<GameState>, aboutToPlayRef: Ref<Card[]>, playerID: number, newGameState: GameState): void
 {
   const storedFlipData = CollectFlipData();
 
-  const cards = gameStateRef.value.players.length > 0 ? gameStateRef.value.players[0].hand : [];
+  const cards = gameStateRef.value.players.length >= 6 ? gameStateRef.value.players[playerID].hand : [];
   const aboutToPlayCards = toRaw(aboutToPlayRef.value);
 
   // ensure full objects
@@ -23,7 +23,14 @@ export function UpdateGameState(gameStateRef: Ref<GameState>, aboutToPlayRef: Re
 
   for (let i = 0; i < newGameState.playedCards.length; i++)
   {
-    newGameState.playedCards[i] = Utilities.CopyCards(newGameState.playedCards[i]);
+    newGameState.playedCards[i] = Utilities.CopyPlayedCardGroup(newGameState.playedCards[i]);
+    newGameState.playedCards[i].cards = Utilities.CopyCards(newGameState.playedCards[i].cards);
+  }
+
+  for (let i = 0; i < newGameState.discardPile.length; i++)
+  {
+    newGameState.discardPile[i] = Utilities.CopyPlayedCardGroup(newGameState.discardPile[i]);
+    newGameState.discardPile[i].cards = Utilities.CopyCards(newGameState.discardPile[i].cards);
   }
 
   newGameState.handoverCard1 = Utilities.CopyCard(newGameState.handoverCard1);
@@ -34,7 +41,7 @@ export function UpdateGameState(gameStateRef: Ref<GameState>, aboutToPlayRef: Re
   // contents where applicable by not directly taking the server contents, but by going through
   // the contents and changing cards one-by-one where needed.
 
-  const newCards = newGameState.players.length > 0 ? newGameState.players[0].hand : [];
+  const newCards = newGameState.players.length >= 6 ? newGameState.players[playerID].hand : [];
 
   // remove cards from hand if they are not in the new hand
   for (let i = 0; i < cards.length; i++)
@@ -66,8 +73,8 @@ export function UpdateGameState(gameStateRef: Ref<GameState>, aboutToPlayRef: Re
     }
   }
 
-  if (newGameState.players.length > 0)
-    newGameState.players[0].hand = [...cards];
+  if (newGameState.players.length >= 6)
+    newGameState.players[playerID].hand = [...cards];
 
   gameStateRef.value = newGameState;
 
@@ -84,7 +91,7 @@ export function IsTurn(gameStateRef: Ref<GameState>, playerID: number): boolean
 export function IsPlayEnabled(gameStateRef: Ref<GameState>, aboutToPlayRef: Ref<Card[]>, playerID: number): boolean
 {
   const existingGroupsAmount = gameStateRef.value.playedCards.length;
-  const existingCards = existingGroupsAmount > 0 ? gameStateRef.value.playedCards[existingGroupsAmount - 1] : [];
+  const existingCards = existingGroupsAmount > 0 ? gameStateRef.value.playedCards[existingGroupsAmount - 1].cards : [];
 
   return (IsTurn(gameStateRef, playerID) && (aboutToPlayRef.value.length > 0) && Rules.IsValidPlay(aboutToPlayRef.value, existingCards));
 }
@@ -94,14 +101,14 @@ export function IsPassEnabled(gameStateRef: Ref<GameState>, playerID: number): b
   return (IsTurn(gameStateRef, playerID) && (gameStateRef.value.playedCards.length > 0));
 }
 
-export function IsGiveEnabled(gameStateRef: Ref<GameState>, aboutToPlayRef: Ref<Card[]>): boolean
+export function IsGiveEnabled(gameStateRef: Ref<GameState>, aboutToPlayRef: Ref<Card[]>, playerID: number): boolean
 {
   if (aboutToPlayRef.value.length !== 1)
     return false;
 
   // in client, the player hand consists of cards in the game state player hand array plus the cards in the about-to-play area
   const card = aboutToPlayRef.value[0];
-  const hand = gameStateRef.value.players[0].hand.concat(card);
+  const hand = gameStateRef.value.players.length >= 6 ? gameStateRef.value.players[playerID].hand.concat(card) : [];
   const isPhase1 = (gameStateRef.value.roundPhase === RoundPhase.HandoverPhase1Give);
 
   return Rules.IsValidHandover(card, hand, isPhase1);
@@ -178,7 +185,7 @@ export function UseWildCardSelection(card: Card, hand: Card[], aboutToPlayRef: R
   return (Rules.IsWildCard(card) && !Rules.HasOnlyWildCards(hand ?? aboutToPlayRef.value));
 }
 
-export function ShowStatusAsString(gameStateRef: Ref<GameState>, playerID: number, index: number): string
+export function ShowStatusAsString(gameStateRef: Ref<GameState>, playerID: number): string
 {
   if (IsDealerActionNeeded(gameStateRef, playerID))
     return 'dealer';
@@ -186,13 +193,12 @@ export function ShowStatusAsString(gameStateRef: Ref<GameState>, playerID: numbe
   if (IsTurn(gameStateRef, playerID))
     return 'TURN';
 
-  switch (gameStateRef.value.players[index].status)
+  switch (gameStateRef.value.players[playerID].status)
   {
     case PlayerStatus.Empty: { return ''; }
     case PlayerStatus.Played: { return 'played'; }
     case PlayerStatus.Passed: { return 'passed'; }
     case PlayerStatus.Done: { return 'done'; }
-    case PlayerStatus.PlayedAndDone: { return 'played & done'; }
     default: { return ''; }
   }
 }

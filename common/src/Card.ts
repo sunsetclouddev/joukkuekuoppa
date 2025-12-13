@@ -60,6 +60,24 @@ export class Card
 }
 
 // utility method for e.g. testing
+export function CardToString(card: Card): string
+{
+  if (!card.IsSpecified())
+    return 'unspecified';
+
+  const suit = card.GetSuit();
+  const suitChar = (suit === 1) ? 's' : (suit === 2) ? 'c' : (suit === 3) ? 'd' : (suit === 4) ? 'h' : 'x';
+  const wildCardSelection = card.GetWildCardSelection();
+
+  let result = card.IsRedJoker() ? 'j1' : card.IsBlackJoker() ? 'j2' : (suitChar + String(card.GetFaceValue()));
+
+  if ((card.IsRedJoker() || card.IsBlackJoker() || (card.GetFaceValue() === 2)) && (wildCardSelection !== null))
+    result += CardToString(wildCardSelection);
+
+  return result;
+}
+
+// utility method for e.g. testing
 export function StringToCard(str: string): Card
 {
   const isRedJoker = (str.charAt(0) === 'j') && (str.charAt(1) === '1');

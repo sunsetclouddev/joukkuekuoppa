@@ -1,10 +1,7 @@
 import * as C from './Constants';
 import { Card } from './Card';
 
-// PlayedAndDone is defined separately from Done because e.g. there is a difference in
-// the scenario where the turn is passed around after a player finishes, so that the player
-// next to the finished one gets the next turn.
-export enum PlayerStatus { Empty, Played, Passed, Done, PlayedAndDone }
+export enum PlayerStatus { Empty, Played, Passed, Done }
 
 export class PlayerGameState
 {

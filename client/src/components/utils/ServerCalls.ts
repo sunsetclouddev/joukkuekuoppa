@@ -75,7 +75,7 @@ export class ServerCalls
 
     const newGameState: GameState = Utilities.CopyGameState(responseJson);
 
-    UpdateGameState(this._gameStateRef, this._aboutToPlayRef, newGameState);
+    UpdateGameState(this._gameStateRef, this._aboutToPlayRef, this._playerID, newGameState);
   }
 
   public async DealCards(): Promise<void>
