@@ -7,6 +7,7 @@
 
 ## Version History
 
+* 1.1.0 (Dec 2025): AI player refactor allowing multiple different AIs.
 * 1.0.1 (Feb 2025): Improved lower resolution layout scaling and fixed a logic issue with handovers.
 * 1.0.0 (Jan 2025): Initial version.
 
@@ -31,7 +32,7 @@ For rules and other background information on Zheng Shangyou and its variants, s
 
 ### Contents
 
-In approximately 3k lines of TypeScript and Vue code:
+In approximately 3.5k lines of TypeScript and Vue code:
 * Client-server architecture:
   * The server maintains the game state and provides service interface for making plays.
   * Reactive client UI, with drag-and-drop on player cards and animations on plays.
@@ -69,7 +70,10 @@ Further breakdown of the file structure of these subareas:
 ### server
 | Path | Description |
 | - | - |
-| src/AI.ts | AI controlled player behavior. |
+| src/AI/AI.ts | Base code that facilitates having AI players. |
+| src/AI/AIBase.ts | Interface that AI player implementations need to fulfill. |
+| src/AI/AIUtilities.ts | Routines that several AI player implementations might use. |
+| src/AI/AI(implementation name).ts | Specific AI player implementations. |
 | src/Actions.ts | Procedures for different kinds of plays that can be done in the game. |
 | src/Random.ts | Procedures that utilize random generation (such as deck shuffling utilities). |
 | src/server.ts | Server service interface and launch implementation. |
@@ -92,7 +96,6 @@ Additionally, there are several files for node/npm package configuration, TypeSc
 
 * Player names should be configurable and shown more clearly, e.g. during handovers.
 * Hovering over various UI elements could give additional information, e.g. who has played the last group.
-* AI players should utilize more strategic thinking.
 * Turn indication could be visualized more clearly, especially during handovers.
 * Some UI elements can go over interaction elements, preventing actions on them. z-ordering should be improved.
 * The use of the BlackChancery font gives a few warnings/errors, at least in Firefox console, such as:
