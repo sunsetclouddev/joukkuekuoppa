@@ -3,7 +3,7 @@ import express, { Express, Request, Response } from 'express';
 import { Utilities, GameState, GameSettings } from '../../common';
 
 import * as Actions from './Actions';
-import * as AI from './AI';
+import * as AI from './AI/AI';
 
 const getSuccess = 200; // OK
 const putSuccessNoContent = 204; // No Content
@@ -17,7 +17,7 @@ const port = 3001;
 const aiInterval = 1000;
 
 let gameState = new GameState();
-let gameSettings = new GameSettings();
+let gameSettings = new GameSettings(AI.GetAIProgramNames());
 
 function ValidateRequest(req: Request, res: Response): boolean
 {

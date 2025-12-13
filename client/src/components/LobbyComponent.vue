@@ -58,17 +58,22 @@ function GetStartOrRestartText()
       <div>settings</div>
 
       <div class='settingsubgroup'>
-        <div>use AI</div>
+        <div>player type</div>
         <div v-for='index in 6' :key='index'>
-          <input type='checkbox' v-model='gameSettingsRef.aiPlayers[index - 1]' class='checkboxstyle' @change='serverCalls.SetGameSettings()'>
-            player {{index - 1}}
-          </input>
+          <span class='leftrightmargin'>player {{index - 1}}</span>
+          <select v-model='gameSettingsRef.aiPlayers[index - 1]' @change='serverCalls.SetGameSettings()'>
+            <option value=''>human</option>
+            <option v-for='name in gameSettingsRef.aiProgramNames' :value='name'>
+              {{ name }}
+            </option>
+          </select>
         </div>
       </div>
 
       <div class='settingsubgroup'>
-        <input type='checkbox' v-model='gameSettingsRef.openCards' class='checkboxstyle' @change='serverCalls.SetGameSettings()'>
-          open cards
+        <div>open cards</div>
+        <input type='checkbox' v-model='gameSettingsRef.openCards' class='leftrightmargin' @change='serverCalls.SetGameSettings()'>
+          show all hands open
         </input>
       </div>
 
@@ -87,7 +92,7 @@ function GetStartOrRestartText()
 .gamecontrols { flex: 0.3; padding: 20px 20px; }
 .settingsubgroup { padding: 10px 10px; }
 .controlbutton { display: inline-block; padding: 10px 10px; }
-.checkboxstyle { margin-left: 10px; margin-right: 10px }
+.leftrightmargin { margin-left: 10px; margin-right: 10px }
 .explanation { border-style: dotted; color: #222222; }
 
 </style>

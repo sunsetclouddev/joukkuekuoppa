@@ -8,7 +8,7 @@ export function PickDealer(): number
 }
 
 // https://stackoverflow.com/questions/2450954/how-to-randomize-shuffle-a-javascript-array
-export function ShuffleNumberArray(array : number[]): void
+export function ShuffleNumberArray(array: number[]): void
 {
   for (let i = array.length - 1; i > 0; i--)
   {
@@ -17,4 +17,19 @@ export function ShuffleNumberArray(array : number[]): void
     array[i] = array[j];
     array[j] = temp;
   }
+}
+
+export function SelectIndex(weights: number[]): number
+{
+  const totalWeight = weights.reduce((sum, current) => sum + current, 0);
+
+  let target = Math.random();
+  for (let i = (weights.length - 1); i >= 0; i--)
+  {
+    target -= (weights[i] / totalWeight);
+    if (target <= 0)
+      return i;
+  }
+
+  return 0;
 }
