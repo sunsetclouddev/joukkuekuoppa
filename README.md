@@ -7,6 +7,7 @@
 
 ## Version History
 
+* 1.1.1 (Dec 2026): Updated dependencies.
 * 1.1.0 (Dec 2025): AI player refactor allowing multiple different AIs.
 * 1.0.1 (Feb 2025): Improved lower resolution layout scaling and fixed a logic issue with handovers.
 * 1.0.0 (Jan 2025): Initial version.
@@ -83,7 +84,7 @@ Further breakdown of the file structure of these subareas:
 | Path | Description |
 | - | - |
 | src/components/GameComponent.vue | Main game UI content definition. |
-| src/components/LobbyComponent.vue | Lobby UI content defition. |
+| src/components/LobbyComponent.vue | Lobby UI content definition. |
 | src/components/ModalComponent.vue | Reusable base for creating modal screens in the UI. |
 | src/components/utils/FlipTechnique.ts | Simple implementation of "FLIP technique" for card animation (see file contents for a link to further information). |
 | src/components/utils/Misc.ts | Miscellaneous utility procedures. |
